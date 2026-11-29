@@ -8,6 +8,7 @@ Contexto completo, problemas conhecidos e roadmap: [docs/CONTEXTO.md](docs/CONTE
 - Segredos: só em `infra/.env` (gitignored), lido pelo compose e pela API via `spring.config.import=../infra/.env`. Nunca pôr valor padrão de chave/senha no código; testes usam chaves falsas em `backend/src/test/resources/application-test.properties`
 - Backend: `cd backend && ./mvnw clean verify` com **JDK 21** (o Lombok do Boot 4.0.3 não compila com JDK 27). Sem JDK 21 local:
   `docker run --rm -v "$PWD/backend:/ws" -v beshuffle-m2:/root/.m2 -w /ws maven:3.9.9-eclipse-temurin-21 mvn verify`
+- Visual: toda tela nova segue [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) (tokens, fontes, componentes, tema Cinema para Filmes) e o Figma linkado lá; nada de cor/medida solta fora de `styles/tokens.css`
 - Frontend: `cd frontend && npm ci && npm run lint && npm test && npm run build`. Dev: `npm run dev` (proxy `/api` → :8080)
 - CI: `.github/workflows/ci.yml` (backend, frontend e stack Docker com health check); deploy: `infra/aws/deploy-manual.sh` (o `.github/workflows/deploy.yml` por OIDC fica desligado: o plano Free da AWS nega provedores de identidade). Dockerfiles e nginx em `infra/docker/`
 - AWS: https://beshuffle.com.br. Terraform em `infra/terraform` (Route 53 + ACM em us-east-1, CloudFront + S3, EC2 t4g.small com Docker, RDS db.t4g.micro, ECR, SSM, Secrets Manager). Segredos de produção só no SSM/Secrets Manager; nunca no estado do Terraform. Diagrama: `docs/arquitetura-aws.svg`
