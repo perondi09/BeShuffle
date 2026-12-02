@@ -81,6 +81,33 @@ class SessaoJdbcIntegrationTest {
     }
 
     @Test
+    @DisplayName("E-mail e nome compridos: a sessão cabe em PRINCIPAL_NAME (100) e o login não dá 500")
+    void contaComDadosLongosGravaSessao() throws Exception {
+        Cookie xsrf = mvc.perform(get("/actuator/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(xsrf);
+        String nome = "Guilherme Perondi de Albuquerque Maranhão Neto";
+        String email = "guilherme.perondi.albuquerque.maranhao@exemplo-dominio-longo.com.br";
+
+        var resposta = mvc.perform(post("/api/auth/register").cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"" + nome + "\",\"email\":\"" + email
+                                + "\",\"password\":\"senha-forte-1\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse();
+        Cookie sessao = resposta.getCookie("JSESSIONID");
+        assertNotNull(sessao);
+        assertEquals(1, sessoesNoBanco());
+
+        String principal = jdbc.queryForObject("SELECT PRINCIPAL_NAME FROM SPRING_SESSION", String.class);
+        assertEquals(String.valueOf(jdbc.queryForObject("SELECT id FROM users", Long.class)), principal);
+
+        mvc.perform(get("/api/me").cookie(sessao))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.name").doesNotExist());
+    }
+
+    @Test
     @DisplayName("Visitante chamando /api/me não cria sessão no banco")
     void visitanteNaoCriaSessao() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
